@@ -1,6 +1,6 @@
 # Itinera
 
-A demo multi-agent AI system built using **LangGraph**, **Model Context Protocol (MCP)**, and **FastAPI** to implement a travel-planning assistant with a **Supervisor**, **Input Guardrails**, and **Human-In-The-Loop (HITL)** approval flows. The application includes a FastAPI web frontend, an example MCP server, and client helpers to demonstrate how agents, supervisors, and guardrails can be composed into a safe, reviewable planning pipeline.
+A multi-agent AI system built using **LangGraph**, **Model Context Protocol (MCP)**, and **FastAPI** to implement a travel-planning assistant with a **Supervisor**, **Input Guardrails**, and **Human-In-The-Loop (HITL)** approval flows. The application includes a FastAPI web frontend, an example MCP server, and client helpers to demonstrate how agents, supervisors, and guardrails can be composed into a safe, reviewable planning pipeline.
 
 ---
 
