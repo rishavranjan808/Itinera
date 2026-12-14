@@ -1,283 +1,107 @@
 # Itinera
 
-A multi-agent AI system built using **LangGraph**, **Model Context Protocol (MCP)**, and **FastAPI** to implement a travel-planning assistant with a **Supervisor**, **Input Guardrails**, and **Human-In-The-Loop (HITL)** approval flows. The application includes a FastAPI web frontend, an example MCP server, and client helpers to demonstrate how agents, supervisors, and guardrails can be composed into a safe, reviewable planning pipeline.
+**A supervised multi-agent AI travel planner with MCP-powered tools and human approval.**
 
----
+Itinera is a multi-agent travel-planning application built with LangGraph, Model Context Protocol (MCP), and FastAPI. It coordinates specialized agents through a Supervisor workflow, integrates external tools through MCP adapters, and introduces input guardrails and human-in-the-loop (HITL) approval before finalizing travel itineraries.
 
-## Project Overview
+The application combines stateful agent orchestration, asynchronous tool integration, checkpointed execution, and an interactive web interface into a reviewable travel-planning pipeline.
 
-Building reliable multi-agent workflows requires strict input validation, coordinated task delegation, and human oversight before finalizing outputs. This project demonstrates how autonomous AI agents can collaborate within a structured, reviewable pipeline.
+## What it does
 
-The system leverages LangGraph's stateful orchestration framework and MCP tool adapters to assign specialised responsibilities across a supervised workflow:
+- **Supervisor Agent** — Coordinates specialized agents, manages task delegation, and maintains workflow state across planning and revision cycles.
+- **Input Guardrails** — Validate incoming travel requests before they enter the agent workflow.
+- **Multi-Agent Planning** — Generate structured travel itineraries through coordinated agent execution.
+- **MCP Integration** — Connect agents to external tools through custom MCP client helpers.
+- **Weather Integration** — Retrieve weather information through an example custom MCP weather server.
+- **Human-in-the-Loop** — Pause workflow execution for itinerary review, approval, or revision.
+- **Revision Workflow** — Incorporate human feedback and resume interrupted planning threads.
+- **State Persistence** — Maintain thread-based execution state and checkpoint information across approval cycles.
+- **FastAPI Interface** — Provide a browser-based travel planner and REST endpoints for itinerary generation and approval.
 
-- **Input Guardrails** validate and filter user travel requests before processing.
-- A **Supervisor Agent** coordinates complex travel-planning tasks across specialized agents and MCP adapters.
-- **Human-In-The-Loop (HITL)** pauses execution so users can review, approve, or request revisions on generated drafts.
+## Architecture
 
-By combining autonomous agents with external MCP servers and checkpointed human review, the system simulates a safe, interactive AI travel-planning workflow.
+```mermaid
+flowchart TD
+    U[User / Web Interface] --> API[FastAPI]
+    API -->|Travel Request| GR[Input Guardrails]
 
----
+    GR --> SUP[Supervisor Agent - LangGraph]
 
-## Features
+    SUP --> AG[Travel Planning Agents]
+    AG --> MCP[MCP Client]
 
-### Multi-Agent Architecture
+    MCP --> WS[Custom Weather MCP Server]
+    WS --> MCP
 
-The application uses coordinated AI agents and domain adapters to complete complex travel-planning tasks.
+    AG --> DRAFT[Draft Travel Itinerary]
 
-#### Supervisor Agent
+    DRAFT --> HITL[HITL Approval Gate]
 
-Responsible for:
+    HITL -->|Feedback / Rejection| REV[Revision Workflow]
+    REV --> SUP
 
-- Managing complex travel-planning workflows
-- Coordinating sub-agents and MCP tool calls
-- Maintaining thread state across planning and revision cycles
+    HITL -->|Approved| FINAL[Final Travel Itinerary]
 
-#### Travel Planning & Domain Agents
-
-Responsible for:
-
-- Drafting structured travel itineraries
-- Querying external domain adapters (such as weather checks)
-- Incorporating user feedback during revision loops
-
----
-
-### Input Guardrails
-
-Validates incoming user prompts at entry to ensure requests are safe and relevant before invoking the planning orchestrator.
-
----
-
-### MCP Domain Adapters
-
-Utilises the Model Context Protocol (MCP) via custom client helpers (`mcp_client.py`) to connect agents with external tools.
-
-Current implementation includes an example weather server:
-
-```text
-custom_weather_mcp_server.py
+    SUP -.-> STATE[Thread State & Checkpoints]
 ```
 
----
+## Agent Workflow
 
-### Human-In-The-Loop (HITL) Orchestration
+```mermaid
+flowchart TD
+    A[Travel Request] --> B[Input Validation]
+    B --> C[Supervisor]
+    C --> D[Agent Execution]
+    D --> E[MCP Tool Integration]
+    E --> F[Draft Itinerary]
+    F --> G{Human Review}
 
-LangGraph coordinates execution with checkpointing and human approval gates:
+    G -->|Request Changes| H[Feedback]
+    H --> C
 
-```text
-User Travel Prompt
-        ↓
-Input Guardrails
-        ↓
-Supervisor & Agents (Draft Plan)
-        ↓
-HITL Approval Gate (Approve / Feedback)
-        ↓
-Final Travel Itinerary
+    G -->|Approve| I[Final Itinerary]
 ```
-
----
-
-### FastAPI Web UI & REST Endpoints
-
-Includes an interactive frontend (`templates/`, `static/`) and API endpoints (`/api/travel`, `/api/travel/approve`, `/health`) for submitting prompts, tracking threads, and approving drafts.
-
----
-
-## System Architecture
-
-```text
-User / Web Client (FastAPI UI)
-     │
-     ▼
-POST /api/travel
-     │
-     ▼
-Input Guardrails (Validation)
-     │
-     ▼
-Supervisor Agent (LangGraph)
-     │
-     ├──► MCP Client ──► Custom Weather MCP Server
-     │
-     ▼
-Draft Travel Plan
-     │
-     ▼
-HITL Approval Gate (POST /api/travel/approve)
-     │
-     ├──► [Rejected + Feedback] ──► Revision Loop
-     │
-     ▼ [Approved]
-Final Travel Plan
-```
-
----
 
 ## Technology Stack
 
-### AI & Orchestration
-
-- LangGraph
-- LangChain
-
-### Protocol & Tooling
-
-- Model Context Protocol (MCP)
-- Custom MCP Client & Weather Server
-
-### Backend & Web Frontend
-
-- Python 3.10+
-- FastAPI & Uvicorn
-- `nest_asyncio`
-- HTML, CSS, JavaScript (`templates/`, `static/`)
-
-### Environment Management
-
-- Python Dotenv (`.env`)
-
----
+| Component | Technologies |
+|---|---|
+| Language | Python 3.10+ |
+| Agent Orchestration | LangGraph, LangChain |
+| Agent Architecture | Supervisor, Specialized Agents |
+| Tool Integration | Model Context Protocol (MCP) |
+| MCP Components | Custom MCP Client, Weather Server |
+| Backend | FastAPI, Uvicorn |
+| Workflow Management | Checkpointing, Thread-based State |
+| Human Review | LangGraph HITL Interrupts |
+| Frontend | HTML, CSS, JavaScript |
+| Async Integration | Async MCP Helpers, nest_asyncio |
+| Configuration | Python Dotenv |
 
 ## Project Structure
 
 ```text
-.
-├── app.py                         # FastAPI web frontend and API endpoints
-├── backend.py                     # Core agent orchestration / travel-planner logic
-├── mcp_client.py                  # Client helpers to interact with the MCP server
-├── custom_weather_mcp_server.py   # Example MCP server for weather checks
-├── templates/                     # Frontend HTML templates
-├── static/                        # Frontend JS and CSS assets
+Itinera/
+├── app.py                         # FastAPI frontend and REST endpoints
+├── backend.py                     # Supervisor and agent orchestration
+├── mcp_client.py                  # MCP client integration
+├── custom_weather_mcp_server.py   # Example weather MCP server
+├── templates/                     # HTML templates
+├── static/                        # CSS and JavaScript
 ├── requirements.txt               # Project dependencies
-├── LICENSE                        # Repository license
+├── LICENSE
 └── README.md
 ```
 
----
+## API Reference
 
-## Components & Endpoints
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/travel` | Submit a travel request or resume a planning thread |
+| POST | `/api/travel/approve` | Approve a draft or submit revision feedback |
+| GET | `/health` | Application health check and feature information |
 
-### Supervisor & Guardrails (`backend.py`)
-
-**Role:** Core Travel-Planner Orchestration
-
-Responsibilities:
-
-- Validate user requests via input guardrails
-- Orchestrate multi-agent planning workflows
-- Persist checkpoints for HITL review and revision
-
-Capabilities:
-
-- Thread-based state persistence
-- Async MCP tool integration via sync convenience wrappers
-- Human-in-the-loop interrupt and resume flows
-
----
-
-### FastAPI Server (`app.py`)
-
-**Role:** Web Frontend & REST API
-
-Endpoints:
-
-- `POST /api/travel` — Create or resume a travel-planning thread (`{ "message": "<user prompt>", "thread_id": "optional-thread-id" }`)
-- `POST /api/travel/approve` — Approve or request revisions for a draft (`{ "thread_id": "<id>", "approved": true|false, "feedback": "optional" }`)
-- `GET /health` — Basic health check and features list
-
----
-
-### Example MCP Server (`custom_weather_mcp_server.py`)
-
-**Role:** Domain Adapter
-
-Responsibilities:
-
-- Expose weather check capabilities over MCP
-- Demonstrate custom domain tool integration with `mcp_client.py`
-
----
-
-## Installation
-
-### Clone Repository
-
-```bash
-git clone <your-repo-url>
-
-cd Itinera
-```
-
----
-
-### Create Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-Linux/macOS
-
-```bash
-source .venv/bin/activate
-```
-
-Windows (PowerShell)
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
----
-
-### Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-### Configure Environment Variables
-
-Secrets and API keys are not included in the repository. Create a `.env` file for any required keys consumed by `langgraph`, `langchain`, or other adapters:
-
-```env
-OPENAI_API_KEY=YOUR_API_KEY
-```
-
----
-
-### Run the Project
-
-Start the FastAPI app (development):
-
-```bash
-# Option A (run module)
-python app.py
-
-# Option B (uvicorn)
-uvicorn app:app --reload --host 127.0.0.1 --port 8000
-```
-
-Open the web UI in your browser:
-
-```text
-[http://127.0.0.1:8000](http://127.0.0.1:8000)
-```
-
-Run the example MCP server (optional, in a separate terminal):
-
-```bash
-python custom_weather_mcp_server.py
-```
-
----
-
-## Example Usage
-
-Input (`POST /api/travel` or Web UI):
+### Travel Request
 
 ```json
 {
@@ -286,7 +110,7 @@ Input (`POST /api/travel` or Web UI):
 }
 ```
 
-HITL Approval (`POST /api/travel/approve`):
+### HITL Approval
 
 ```json
 {
@@ -296,34 +120,73 @@ HITL Approval (`POST /api/travel/approve`):
 }
 ```
 
-Output:
+## Running it
 
-```text
-A reviewed and approved travel itinerary incorporating:
+**Prerequisites:** Python 3.10+ and a valid LLM API key.
 
-- Validated user preferences
-- Weather-aware daily schedules via MCP
-- Supervisor-coordinated recommendations
-- Human-approved final plan
+```bash
+# Clone repository
+git clone <your-repo-url>
+cd Itinera
+
+# Create virtual environment
+python -m venv .venv
+
+# Activate (Windows)
+.venv\Scripts\activate
+
+# Activate (Linux/macOS)
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
----
+### Environment Configuration
 
+Create a `.env` file in the project root:
 
-## Future Enhancements
+```dotenv
+OPENAI_API_KEY=your_api_key
+```
 
-- Automated unit and integration test suites
-- Additional MCP domain adapters (flights, hotels, local transit)
-- Multi-user authentication and persistent database checkpointing
-- Streaming agent execution updates in the web UI
-- Itinerary export to PDF or calendar formats
+### Start the Application
 
----
+```bash
+python app.py
+```
+
+Alternatively:
+
+```bash
+uvicorn app:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000` to access the application.
+
+### Start the MCP Weather Server
+
+In a separate terminal:
+
+```bash
+python custom_weather_mcp_server.py
+```
 
 ## Limitations
 
-- Automated tests are not currently included in the repository.
-- Requires valid LLM/adapter API keys configured via `.env`.
-- Uses `nest_asyncio` in `app.py` to bridge synchronous wrappers in `backend.py` with async MCP helpers.
+- Automated unit and integration tests are not currently included.
+- Requires valid LLM and external adapter credentials.
+- Uses `nest_asyncio` to bridge synchronous convenience wrappers and asynchronous MCP helpers.
+- Multi-user authentication and persistent database-backed checkpointing are not implemented.
+
+## Future Improvements
+
+- Additional MCP adapters for flights, accommodation, and local transportation.
+- Automated workflow and agent evaluation.
+- Multi-user authentication and persistent checkpoint storage.
+- Streaming agent execution updates.
+- Itinerary export to PDF and calendar formats.
 
 ---
+
+**Itinera** — Coordinating autonomous travel planning with external tools and human oversight.
